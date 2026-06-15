@@ -14,6 +14,45 @@
       vpn-status = ''nmcli connection show --active'';
     };
   };
+  programs.ssh = {
+    enable = true;
+    matchBlocks = {
+      github-personal = {
+        hostname = "github.com";
+        user = "git";
+        identityFile = [ "~/.ssh/id_ed25519_personal" ];
+        identitiesOnly = true;
+      };
+
+      github-work = {
+        hostname = "github.com";
+        user = "git";
+        identityFile = [ "~/.ssh/id_ed25519_work" ];
+        identitiesOnly = true;
+      };
+
+      lambda-dev = {
+        hostname = "staging.example.com";
+        user = "lambda";
+        identityFile = [ "~/.ssh/lambda-staging" ];
+        identitiesOnly = true;
+      };
+
+      lambda-staging = {
+        hostname = "staging.example.com";
+        user = "lambda";
+        identityFile = [ "~/.ssh/lambda-staging" ];
+        identitiesOnly = true;
+      };
+
+      lambda-prod = {
+        hostname = "production.example.com";
+        user = "lambda";
+        identityFile = [ "~/.ssh/lambda-prod" ];
+        identitiesOnly = true;
+      };
+    };
+  };
 
   xdg.configFile = {
     "alacritty/alacritty.toml".source = ../dotfiles/alacritty/alacritty.toml;
