@@ -1,0 +1,23 @@
+id          = "yoran/claude-usage"
+name        = "Claude Usage"
+version     = "1.0.0"
+plugin_api  = 24 # argv form of noctalia.runAsync
+author      = "yoran"
+icon        = "sparkles"
+description = "Claude plan usage: 5-hour and 7-day windows"
+
+[[widget]]
+id    = "usage"
+entry = "widget.luau"
+
+  [[widget.setting]]
+  key       = "command"
+  type      = "string"
+  label_key = "settings.command.label"
+  default   = "~/.local/bin/claude-usage"
+
+  [[widget.setting]]
+  key       = "interval_minutes"
+  type      = "int"
+  label_key = "settings.interval_minutes.label"
+  default   = 5

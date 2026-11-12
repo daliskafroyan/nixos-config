@@ -31,7 +31,7 @@ padding = 8
 widget_spacing = 2
 shadow = false
 capsule = true
-capsule_fill = "surface_variant"
+capsule_fill = "surface_container"
 capsule_border = ""
 capsule_radius = 0.0
 capsule_padding = 8.0
@@ -44,7 +44,7 @@ end = ["media", "tray", "notifications", "clipboard", "network", "volume", "batt
 [[bar.main.capsule_group]]
 id = "signals"
 members = ["network", "volume", "battery"]
-fill = "surface_variant"
+fill = "surface_container"
 border = ""
 opacity = 0.9
 padding = 8.0
@@ -53,7 +53,7 @@ radius = 0.0
 [[bar.main.capsule_group]]
 id = "actions"
 members = ["clock", "control-center", "session"]
-fill = "surface_variant"
+fill = "surface_container"
 border = ""
 opacity = 0.9
 padding = 8.0
@@ -66,7 +66,7 @@ end = ["media", "tray", "notifications", "clipboard", "network", "volume", "brig
 [[bar.main.monitor.laptop.capsule_group]]
 id = "signals"
 members = ["network", "volume", "brightness", "battery"]
-fill = "surface_variant"
+fill = "surface_container"
 border = ""
 opacity = 0.9
 padding = 8.0
@@ -75,17 +75,16 @@ radius = 0.0
 [[bar.main.monitor.laptop.capsule_group]]
 id = "actions"
 members = ["clock", "control-center", "session"]
-fill = "surface_variant"
+fill = "surface_container"
 border = ""
 opacity = 0.9
 padding = 8.0
 radius = 0.0
 
 [widget.claude-usage]
-type = "scripted"
-script = "~/.config/noctalia/scripts/claude-usage.lua"
+type = "yoran/claude-usage:usage"
 command = "~/.local/bin/claude-usage"
-interval_minutes = "5"
+interval_minutes = 5
 
 [widget.clock]
 format = "{:%d/%m %H:%M}"
@@ -116,3 +115,13 @@ unit = "celsius"
 
 [location]
 auto_locate = true
+
+# Local plugins, linked from dotfiles/noctalia/plugins.
+[plugins]
+enabled = ["yoran/claude-usage"]
+
+[[plugins.source]]
+name = "local"
+kind = "path"
+location = "~/.config/noctalia/plugins"
+enabled = true
