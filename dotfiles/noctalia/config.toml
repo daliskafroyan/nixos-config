@@ -14,7 +14,7 @@ theme_mode_changed = "sh ~/.config/noctalia/scripts/sync-system-theme.sh"
 
 [shell.panel]
 control_center_placement = "attached"
-launcher_placement = "centered"
+launcher_placement = "floating"
 
 [shell.shadow]
 direction = "down"
@@ -29,7 +29,7 @@ margin_ends = 12
 margin_edge = 12
 padding = 8
 widget_spacing = 2
-shadow = false
+shadow = true
 capsule = true
 capsule_fill = "surface_container"
 capsule_border = ""
