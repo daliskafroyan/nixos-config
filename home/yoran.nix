@@ -9,6 +9,7 @@ let
       lib.optional (builtins.pathExists hostModulePath) hostModulePath
     else
       [ ];
+
   # widnyana's agent prompts (meta7 coordinator, design-graph notes). Fetched
   # rather than copied: the repo has no license. meta7.prompt hardcodes
   # ~/.dotfiles/agents, so it is linked there.
@@ -250,6 +251,22 @@ in
       text = ''
         #!/usr/bin/env bash
         exec env CLAUDE_META7_CLAUDE=claude-deepseek "$HOME/.local/bin/claude-meta7" "$@"
+      '';
+    };
+    # gh with the work account under ~/codes/work, the active one elsewhere.
+    # A wrapper rather than direnv, so agents and editors get it too.
+    ".local/bin/gh" = {
+      executable = true;
+      text = ''
+        #!/usr/bin/env bash
+        case "$PWD/" in
+          "$HOME/codes/work/"*)
+            if [ -z "''${GH_TOKEN:-}" ]; then
+              GH_TOKEN=$(${pkgs.gh}/bin/gh auth token -u firstaroyand 2>/dev/null) && export GH_TOKEN
+            fi
+            ;;
+        esac
+        exec ${pkgs.gh}/bin/gh "$@"
       '';
     };
     ".local/bin/scolarsia-vpn" = {
