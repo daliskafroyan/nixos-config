@@ -1,7 +1,6 @@
 { config, inputs, lib, pkgs, username, hostName ? null, ... }:
 
 let
-  encryptedWallpaperDir = ../assets/wallpapers;
   hostImports =
     if hostName != null then
       let
@@ -37,7 +36,6 @@ in
   };
   home.packages = with pkgs; [
 
-    mpvpaper
     gitui
     loupe
     lxqt.lxqt-policykit
@@ -302,20 +300,6 @@ in
     Install.WantedBy = [ "graphical-session.target" ];
   };
 
-  systemd.user.services.mpvpaper = {
-    Unit = {
-      Description = "Video wallpaper";
-      After = [ "graphical-session.target" ];
-      PartOf = [ "graphical-session.target" ];
-    };
-    Service = {
-      ExecStart = "${pkgs.mpvpaper}/bin/mpvpaper -o 'no-audio loop panscan=1.0' * /home/${username}/.local/share/wallpapers/current.mp4";
-      Restart = "on-failure";
-      RestartSec = 3;
-    };
-    Install.WantedBy = [ "graphical-session.target" ];
-  };
-
   # Reuse Noctalia's existing Wayland lock screen for logind lock and sleep
   # events. systemd-lock-handler bridges these targets from the active session.
   systemd.user.services.noctalia-lock = {
@@ -390,37 +374,4 @@ PY
     fi
   '';
 
-
-  home.activation.wallpapers = lib.hm.dag.entryAfter [ "writeBoundary" ] (
-    if builtins.pathExists encryptedWallpaperDir then
-      ''
-        if [ -f "$HOME/.ssh/id_ed25519_personal" ]; then
-          wallpaper_dir="$HOME/.local/share/wallpapers"
-
-          ${pkgs.coreutils}/bin/mkdir -p "$wallpaper_dir"
-
-          for encrypted_file in ${encryptedWallpaperDir}/*.mp4.age; do
-            if [ ! -e "$encrypted_file" ]; then
-              continue
-            fi
-
-            base_name="$(${pkgs.coreutils}/bin/basename "$encrypted_file" .age)"
-            target_file="$wallpaper_dir/$base_name"
-            temp_file="$target_file.tmp"
-
-            ${pkgs.age}/bin/age -d \
-              -i "$HOME/.ssh/id_ed25519_personal" \
-              -o "$temp_file" \
-              "$encrypted_file"
-            ${pkgs.coreutils}/bin/mv "$temp_file" "$target_file"
-          done
-
-          if [ ! -e "$wallpaper_dir/current.mp4" ] && [ -f "$wallpaper_dir/1.mp4" ]; then
-            ${pkgs.coreutils}/bin/ln -sfn "$wallpaper_dir/1.mp4" "$wallpaper_dir/current.mp4"
-          fi
-        fi
-      ''
-    else
-      ""
-  );
 }

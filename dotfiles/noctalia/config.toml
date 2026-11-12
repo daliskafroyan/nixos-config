@@ -101,7 +101,7 @@ enable_daemon = true
 enable_ddcutil = false
 
 [wallpaper]
-enabled = false
+enabled = true
 directory_dark = "/home/yoran/Wallpapers/dark"
 directory_light = "/home/yoran/Wallpapers/light"
 fill_mode = "crop"
