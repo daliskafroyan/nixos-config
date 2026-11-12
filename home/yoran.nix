@@ -63,6 +63,9 @@ in
   home.sessionVariables = {
     EDITOR = "nvim";
     VISUAL = "nvim";
+    # Secrets are encrypted to the age key ssh-to-age derives from this SSH
+    # key, the same one sops-nix imports (modules/secrets.nix).
+    SOPS_AGE_KEY_CMD = "ssh-to-age -private-key -i $HOME/.ssh/id_ed25519_personal";
   };
 
   home.sessionPath = [ "$HOME/.local/bin" ];
