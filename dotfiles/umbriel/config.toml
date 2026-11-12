@@ -16,6 +16,10 @@ attach_modal_dialogs = true
 [output.eDP-1]
 mode = "2880x1800@120"
 scale = 1.75
+# Right of the 1920-wide external monitor. With the lid closed Umbriel keeps
+# this output at its position, and at 0,0 it overlapped DP-1, so Noctalia's
+# eDP-1 notification toasts were drawn on the external screen too.
+position = [1920, 0]
 
 # ==============================================================================
 # Input
