@@ -22,5 +22,11 @@
       mode = "0400";
       path = "/home/${username}/.ssh/lambda-prod";
     };
+    # Read by ~/.local/bin/claude-deepseek.
+    secrets."deepseek/api-key" = {
+      owner = username;
+      group = "users";
+      mode = "0400";
+    };
   };
 }
