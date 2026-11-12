@@ -263,7 +263,9 @@ in
     "noctalia/config.toml".source = ../dotfiles/noctalia/config.toml;
     "noctalia/nix-snowflake-colours.svg".source = ../dotfiles/noctalia/nix-snowflake-colours.svg;
     "noctalia/nix-snowflake-white.svg".source = ../dotfiles/noctalia/nix-snowflake-white.svg;
-    "noctalia/scripts/claude-usage.lua".source = ../dotfiles/noctalia/scripts/claude-usage.lua;
+    # Path plugin source in config.toml; linked to the checkout so .luau edits
+    # hot-reload without a rebuild.
+    "noctalia/plugins".source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/system-configuration/dotfiles/noctalia/plugins";
     "noctalia/scripts/sync-system-theme.sh" = {
       text = builtins.replaceStrings [ "@glib@" "@gsettings-desktop-schemas@" ] [ "${lib.getBin pkgs.glib}" "${pkgs.gsettings-desktop-schemas}" ] (builtins.readFile ../dotfiles/noctalia/scripts/sync-system-theme.sh);
       executable = true;

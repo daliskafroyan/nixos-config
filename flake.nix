@@ -13,7 +13,9 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    noctalia.url = "github:noctalia-dev/noctalia";
+    # Same as umbriel: the cachix branch tracks commits with binaries on
+    # noctalia.cachix.org, so updates download instead of building.
+    noctalia.url = "github:noctalia-dev/noctalia/cachix";
     # The cachix branch tracks commits whose binaries are on umbriel.cachix.org;
     # its nixpkgs must not follow ours or the cached store paths stop matching.
     umbriel.url = "github:noctalia-dev/umbriel/cachix";
