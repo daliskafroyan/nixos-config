@@ -134,6 +134,10 @@ blur_optimized = false
 # ==============================================================================
 # Overview: top-left hot corner, as in niri
 
+# No number badges on window cards; click or arrow-select windows instead.
+[overview]
+shortcuts = false
+
 [hot_corners.top_left]
 enabled = true
 delay_ms = 300
