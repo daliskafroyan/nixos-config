@@ -273,5 +273,6 @@ in
     paperDesktopEntry
     pavucontrol
     inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
+    inputs.bend.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 }
