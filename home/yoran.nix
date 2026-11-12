@@ -169,6 +169,38 @@ in
             ${claudeCode}/bin/claude
         '';
     };
+    # Claude Code running on DeepSeek's Anthropic-compatible API, used as a
+    # worker agent in Herdr panes. Its own config dir keeps it away from the
+    # Anthropic login, sessions and memory in ~/.claude.
+    ".local/bin/claude-deepseek" = {
+      executable = true;
+      text =
+        let
+          claudeCode = inputs.claude-code.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        in
+        ''
+          #!/usr/bin/env bash
+          set -euo pipefail
+          key_file=/run/secrets/deepseek/api-key
+          if [ ! -r "$key_file" ]; then
+            echo "claude-deepseek: $key_file missing; add deepseek/api-key to secrets/secrets.yaml" >&2
+            exit 1
+          fi
+          model="''${DEEPSEEK_MODEL:-deepseek-flash[1m]}"
+          export CLAUDE_CONFIG_DIR="$HOME/.claude-deepseek"
+          export ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic
+          export ANTHROPIC_AUTH_TOKEN="$(cat "$key_file")"
+          export ANTHROPIC_MODEL="$model"
+          export ANTHROPIC_DEFAULT_OPUS_MODEL="$model"
+          export ANTHROPIC_DEFAULT_SONNET_MODEL="$model"
+          export ANTHROPIC_DEFAULT_HAIKU_MODEL=deepseek-flash
+          export CLAUDE_CODE_SUBAGENT_MODEL=deepseek-flash
+          export CLAUDE_CODE_AUTO_COMPACT_WINDOW=786432
+          export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+          unset ANTHROPIC_API_KEY
+          exec ${claudeCode}/bin/claude "$@"
+        '';
+    };
     ".local/bin/scolarsia-vpn" = {
       source = ../dotfiles/noctalia/scripts/scolarsia-vpn;
       executable = true;
