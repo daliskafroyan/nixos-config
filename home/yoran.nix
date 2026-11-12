@@ -148,9 +148,11 @@ in
     # The desktop session exports __HM_SESS_VARS_SOURCED without home.sessionPath,
     # so hm-session-vars.sh skips the PATH prepend in terminals spawned from it.
     bashrcExtra = ''
-      case ":$PATH:" in
-        *":$HOME/.local/bin:"*) ;;
-        *) export PATH="$HOME/.local/bin:$PATH" ;;
+      # herdr-core puts /run/current-system/sw/bin first in its terminals' PATH,
+      # which shadows ~/.local/bin wrappers (gh) and the setuid sudo.
+      case "$PATH" in
+        /run/wrappers/bin:"$HOME/.local/bin":*) ;;
+        *) export PATH="/run/wrappers/bin:$HOME/.local/bin:$PATH" ;;
       esac
     '';
     shellAliases = {
