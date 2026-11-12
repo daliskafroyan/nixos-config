@@ -9,6 +9,40 @@ let
       lib.optional (builtins.pathExists hostModulePath) hostModulePath
     else
       [ ];
+  # widnyana's agent prompts (meta7 coordinator, design-graph notes). Fetched
+  # rather than copied: the repo has no license. meta7.prompt hardcodes
+  # ~/.dotfiles/agents, so it is linked there.
+  widnyanaDotfiles = pkgs.fetchFromGitHub {
+    owner = "widnyana";
+    repo = "dotfiles";
+    rev = "c684256a974a4faf08eca30b350318b3cc45f46a";
+    hash = "sha256-gUmnhj5qufD3pWgdz10KwrTFFwzsdLxi8I23FINDxBA=";
+  };
+
+  # claude-meta7 PROMPT [claude args...]: run Claude Code with meta7 as the
+  # system prompt, feeding PROMPT (a .context/.impl file, or - for stdin).
+  # CLAUDE_META7_CLAUDE picks the launcher, CLAUDE_META7_MODEL the model.
+  claudeMeta7 = ''
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ $# -eq 0 ] || [ "$1" = -h ] || [ "$1" = --help ]; then
+      echo "usage: ''${0##*/} PROMPT [claude args...]  (PROMPT: file, or - for stdin)" >&2
+      [ $# -gt 0 ] && exit 0 || exit 2
+    fi
+    prompt=$1
+    shift
+    args=(
+      --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Agent,TaskCreate,TaskUpdate,TaskGet,TaskList,WebFetch,WebSearch"
+      --system-prompt-file "$HOME/.dotfiles/agents/meta7.prompt"
+    )
+    [ -n "''${CLAUDE_META7_MODEL:-}" ] && args+=(--model "$CLAUDE_META7_MODEL")
+    launcher=''${CLAUDE_META7_CLAUDE:-claude}
+    if [ "$prompt" = - ]; then
+      exec "$launcher" "''${args[@]}" "$@"
+    fi
+    [ -f "$prompt" ] || { echo "''${0##*/}: prompt file not found: $prompt" >&2; exit 1; }
+    exec "$launcher" "''${args[@]}" "$@" < "$prompt"
+  '';
 in
 {
   imports = hostImports;
@@ -200,6 +234,21 @@ in
           unset ANTHROPIC_API_KEY
           exec ${claudeCode}/bin/claude "$@"
         '';
+    };
+    ".dotfiles/agents".source = "${widnyanaDotfiles}/agents";
+    # meta7's BENDTT: Bend 2's support dir (bendtt.lean, base.bend, effs).
+    ".bend/bend2".source = "${inputs.bend.packages.${pkgs.stdenv.hostPlatform.system}.default}/libexec/bend/bend2";
+    ".local/bin/claude-meta7" = {
+      executable = true;
+      text = claudeMeta7;
+    };
+    # Same, with every meta7 agent wave running on DeepSeek.
+    ".local/bin/claude-meta7-ds" = {
+      executable = true;
+      text = ''
+        #!/usr/bin/env bash
+        exec env CLAUDE_META7_CLAUDE=claude-deepseek "$HOME/.local/bin/claude-meta7" "$@"
+      '';
     };
     ".local/bin/scolarsia-vpn" = {
       source = ../dotfiles/noctalia/scripts/scolarsia-vpn;
