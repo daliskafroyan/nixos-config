@@ -42,11 +42,15 @@ size = 24
 
 [appearance]
 prefer_no_csd = true
-border_width = 4
+border_width = 2
 corner_radius = 0
 
+# Frosted glass: blur shows only through transparency, so windows keep the
+# 0.90 opacity below and the wallpaper behind them is blurred and grained.
 [appearance.blur]
-radius = 3
+radius = 2
+passes = 3
+noise = 0.05
 
 [colors]
 background = "#282828FF"
@@ -78,10 +82,6 @@ default_extent_fraction = 0.5
 
 [[window_rule]]
 opacity = 0.90
-
-[[window_rule]]
-match.app_id = "^com[.]mitchellh[.]ghostty$"
-opacity = 1.0
 blur = true
 
 [[window_rule]]
