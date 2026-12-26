@@ -37,7 +37,14 @@
   xdg.portal.enable = true;
   security.polkit.enable = true;
 
-  boot.loader.systemd-boot.enable = true;
+  boot.loader.systemd-boot = {
+    enable = true;
+    # /boot is 256 MiB and linuxPackages_latest rotates kernels frequently;
+    # cap boot entries so 30-day Nix GC never fills the ESP.
+    configurationLimit = 8;
+    # Prevent unauthenticated kernel cmdline edits (e.g. init=/bin/sh) at boot.
+    editor = false;
+  };
   boot.loader.efi.canTouchEfiVariables = true;
 
   networking.networkmanager.enable = true;
@@ -121,6 +128,19 @@
   virtualisation.docker = {
     enable = true;
     package = pkgs.docker_29;
+    daemon.settings = {
+      # Docker DNAT rules bypass networking.firewall; bind `-p HOST:CONT` to
+      # loopback by default unless 0.0.0.0: is requested explicitly.
+      ip = "127.0.0.1";
+      # Keep container bridges out of 172.16.0.0/12 so they never collide with
+      # work VPN routes (e.g. lambda-staging on staging.example.com).
+      default-address-pools = [
+        {
+          base = "192.168.240.0/20";
+          size = 24;
+        }
+      ];
+    };
   };
 
   virtualisation.waydroid.enable = true;

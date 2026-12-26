@@ -13,7 +13,7 @@ Inspect installed generations:
 nixos-rebuild list-generations
 ```
 
-`systemd-boot` presents the installed NixOS generations at boot. Keep a known-good generation available before switching a configuration that changes networking, login, or the graphical session.
+`systemd-boot` presents up to **8** installed NixOS generations at boot (`configurationLimit = 8`, keeping the 256 MiB `/boot` ESP from filling up as `linuxPackages_latest` updates) and disables interactive boot-parameter editing (`editor = false`). Keep a known-good generation available before switching a configuration that changes networking, login, or the graphical session.
 
 ## Network boundary
 
@@ -33,6 +33,8 @@ Syncthing device transport is allowed only on the `tailscale0` interface:
 | Syncthing local discovery `21027/udp` | Not exposed | Tailnet peers do not need LAN discovery |
 
 All Syncthing peers that require direct connectivity must join the same Tailnet. A peer outside the Tailnet can still use Syncthing's outbound relay fallback when configured, but it cannot initiate direct transport to this host.
+
+Because Docker's `FORWARD`/DNAT chains bypass `networking.firewall`, the Docker daemon defaults published container ports (`-p HOST:CONTAINER`) to `127.0.0.1` (`daemon.settings.ip = "127.0.0.1"`) and allocates bridge networks from `192.168.240.0/20` (`/24` slices) so container bridges never overlap `172.16.0.0/12` work VPN subnets.
 
 Inspect listeners and firewall state after a switch:
 
