@@ -1,0 +1,70 @@
+#!/usr/bin/env sh
+# Build and deploy a remote NixOS host (default: denriken), mirror docs/ into
+# Obsidian (`hako/nixos`), and log the remote generation's `nvd` package diff.
+
+set -eu
+
+repo_dir="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+host="${1:-denriken}"
+
+before="$(ssh -o BatchMode=yes -o ConnectTimeout=10 "$host" 'readlink -f /run/current-system' 2>/dev/null || true)"
+
+# NixOS activation exit code 4 means the profile activated with a unit warning;
+# capture status so we still check what landed on the remote host.
+rc=0
+nixos-rebuild switch --flake "path:$repo_dir#$host" --target-host "$host" --use-remote-sudo || rc=$?
+
+after="$(ssh -o BatchMode=yes -o ConnectTimeout=10 "$host" 'readlink -f /run/current-system' 2>/dev/null || true)"
+
+"$repo_dir/scripts/sync-docs" || true
+
+vault_root="${OBSIDIAN_VAULT_DIR:-$HOME/Documents/Obsidian/hako}"
+changelog_file="${OBSIDIAN_DOCS_DIR:-$vault_root/nixos}/changelog/$host.md"
+
+if [ -d "$vault_root" ] && [ -n "$before" ] && [ -n "$after" ] && [ "$before" != "$after" ]; then
+  mkdir -p "$(dirname "$changelog_file")"
+
+  gen="$(ssh -o BatchMode=yes -o ConnectTimeout=10 "$host" 'readlink /nix/var/nix/profiles/system' 2>/dev/null | sed -E 's/^system-([0-9]+)-link$/\1/' || printf '?')"
+  ts="$(date '+%Y-%m-%d %H:%M %Z')"
+  commit="$(git -C "$repo_dir" log -n 1 --pretty='format:%h %s' 2>/dev/null || printf 'unknown')"
+  dirty=""
+  if [ -n "$(git -C "$repo_dir" status --porcelain 2>/dev/null || true)" ]; then
+    dirty=" (dirty working tree)"
+  fi
+
+  if [ -e "$before" ] && [ -e "$after" ] && command -v nvd >/dev/null 2>&1; then
+    diff_out="$(nvd diff "$before" "$after" 2>&1 || true)"
+  else
+    diff_out="$(ssh -o BatchMode=yes -o ConnectTimeout=10 "$host" "nix store diff-closures '$before' '$after'" 2>&1 || true)"
+  fi
+
+  entry_tmp="$(mktemp)"
+  out_tmp="$(mktemp)"
+  trap 'rm -f "$entry_tmp" "$out_tmp"' EXIT
+
+  {
+    printf '## %s — Generation %s\n\n' "$ts" "$gen"
+    printf -- '- **Git base:** `%s`%s\n' "$commit" "$dirty"
+    printf -- '- **Closure:** `%s`\n\n' "$(basename "$after")"
+    printf '```text\n%s\n```\n\n' "$diff_out"
+  } > "$entry_tmp"
+
+  header="# Generation Changelog — $host"
+  if [ -f "$changelog_file" ]; then
+    {
+      printf '%s\n\n' "$header"
+      cat "$entry_tmp"
+      sed '1{/^# Generation Changelog/d;};2{/^$/d;}' "$changelog_file"
+    } > "$out_tmp"
+  else
+    {
+      printf '%s\n\n' "$header"
+      cat "$entry_tmp"
+    } > "$out_tmp"
+  fi
+
+  mv "$out_tmp" "$changelog_file"
+  printf 'logged %s generation %s diff -> %s\n' "$host" "$gen" "$changelog_file"
+fi
+
+exit "$rc"

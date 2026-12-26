@@ -9,8 +9,12 @@ Canonical source of truth for this NixOS configuration:
 
 1. Edit config in `~/system-configuration`.
 2. Review changes with `git status` and `git diff`.
-3. Apply locally with `./scripts/switch`.
+3. Apply locally with `./scripts/switch` (or remotely with `./scripts/deploy denriken`). Both mirror `docs/` into Obsidian (`~/Documents/Obsidian/hako/nixos/`) and log `nvd` package diffs under `changelog/<host>.md`.
 4. Commit and push to GitHub.
+
+## Knowledge base & architecture log
+
+See [Knowledge Base Index](docs/index.md) for the fleet topology, Architecture Decision Records ([`docs/decisions/`](docs/decisions/)), root-cause notes ([`docs/learnings/`](docs/learnings/)), and operational runbooks ([`docs/runbooks/`](docs/runbooks/)). Run `./scripts/sys-review` anytime to check ADR `Revisit when:` triggers and host health.
 
 Example:
 
@@ -25,7 +29,7 @@ git push origin main
 
 ## Ticket worktrees
 
-Use `ticket-worktree` to create isolated frontend/API worktrees for Jira tickets without copying repositories. See [Ticket worktrees](docs/ticket-worktrees.md) for branch conventions, explicit branch mappings, and cleanup.
+Use `ticket-worktree` to create isolated frontend/API worktrees for Jira tickets without copying repositories. See [Ticket worktrees](docs/runbooks/ticket-worktrees.md) for branch conventions, explicit branch mappings, and cleanup.
 
 ## GitHub sync
 
@@ -48,7 +52,7 @@ sudo nixos-rebuild switch --flake path:~/system-configuration#<hostname>
 
 ## Laptop operations and recovery
 
-For the `nixos` laptop's firewall boundary, Syncthing/Tailscale assumptions, memory-pressure policy, lock-before-suspend behavior, privileged groups, and rollback procedures, see [Laptop Operations Baseline](docs/laptop-operations.md).
+For the `nixos` laptop's firewall boundary, Syncthing/Tailscale assumptions, memory-pressure policy, lock-before-suspend behavior, privileged groups, and rollback procedures, see [Laptop Operations Baseline](docs/runbooks/laptop-operations.md).
 
 Before a risky switch, record the current generation:
 

@@ -1,0 +1,33 @@
+#!/usr/bin/env sh
+# Personal architecture & operational review dashboard: surfaces ADR revisit
+# triggers, recent learnings, and live boot/store/service health in one glance.
+
+set -eu
+
+repo_dir="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+
+printf '=== ADR Revisit Triggers (%s/docs/decisions) ===\n' "$repo_dir"
+for f in "$repo_dir"/docs/decisions/*.md; do
+  [ -f "$f" ] || continue
+  title="$(sed -n '1s/^# //p' "$f")"
+  revisit="$(sed -n 's/^- \*\*Revisit when:\*\* //p' "$f")"
+  printf '• %s\n  -> Revisit when: %s\n' "$title" "${revisit:-not specified}"
+done
+
+printf '\n=== Recent Learnings (%s/docs/learnings) ===\n' "$repo_dir"
+for f in "$repo_dir"/docs/learnings/*.md; do
+  [ -f "$f" ] || continue
+  printf '• %s (%s)\n' "$(sed -n '1s/^# //p' "$f")" "$(basename "$f")"
+done
+
+printf '\n=== Live Host Health (%s) ===\n' "$(hostname)"
+df -h / /boot 2>/dev/null || df -h /
+printf 'System generations installed: %s\n' "$(ls -d /nix/var/nix/profiles/system-*-link 2>/dev/null | wc -l)"
+printf 'Failed system units: %s | Failed user units: %s\n' \
+  "$(systemctl --failed --no-legend 2>/dev/null | wc -l)" \
+  "$(systemctl --user --failed --no-legend 2>/dev/null | wc -l)"
+
+stale_results="$(find /nix/var/nix/gcroots/auto -maxdepth 1 -type l -exec readlink {} + 2>/dev/null | grep -E '/result(-.*)?$' || true)"
+if [ -n "$stale_results" ]; then
+  printf 'Stale result symlinks pinning Nix store paths:\n%s\n' "$stale_results"
+fi

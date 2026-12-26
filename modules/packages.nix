@@ -223,7 +223,9 @@ in
     gh
     git
     jq
+    nvd
     playerctl
+    rsync
     unzip
     zip
     networkmanagerapplet

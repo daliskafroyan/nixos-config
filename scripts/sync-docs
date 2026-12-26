@@ -1,0 +1,22 @@
+#!/usr/bin/env sh
+# Mirror git-tracked docs/ into the Syncthing-backed Obsidian vault (`hako/nixos`)
+# as real Markdown files (not symlinks) so mobile/remote Syncthing peers can
+# read them, while preserving `changelog/` inside Obsidian.
+
+set -eu
+
+repo_dir="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+vault_root="${OBSIDIAN_VAULT_DIR:-$HOME/Documents/Obsidian/hako}"
+dest_dir="${OBSIDIAN_DOCS_DIR:-$vault_root/nixos}"
+
+if [ ! -d "$vault_root" ]; then
+  exit 0
+fi
+
+mkdir -p "$dest_dir/changelog"
+
+if command -v rsync >/dev/null 2>&1; then
+  rsync -a --delete --exclude='/changelog/' "$repo_dir/docs/" "$dest_dir/"
+else
+  cp -a "$repo_dir/docs/." "$dest_dir/"
+fi
