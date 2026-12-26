@@ -12,7 +12,7 @@ my $remote_port       = '1194';
 my $default_username  = 'nil';
 my $staging_db_host   = 'staging-db.example.com';
 my $production_db_host = 'production-db.example.com';
-my $management_socket = "/tmp/ritase-vpn-$$.sock";
+my $management_socket = "/run/ritase-vpn-$$.sock";
 
 my $ca_path = '/home/yoran/.local/share/networkmanagement/certificates/nm-openvpn/ritase-royan-vpn-ca.pem';
 my $cert_path = '/home/yoran/.local/share/networkmanagement/certificates/nm-openvpn/ritase-royan-vpn-cert.pem';
@@ -181,7 +181,7 @@ sub command_up {
         '--nobind',
         '--resolv-retry', 'infinite',
         '--auth', 'SHA1',
-        '--cipher', 'AES-128-CBC',
+        '--data-ciphers', 'AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305:AES-128-CBC',
         '--data-ciphers-fallback', 'AES-128-CBC',
         '--remote-cert-tls', 'server',
         '--ca', $ca_path,
@@ -214,6 +214,7 @@ sub command_up {
     defined $pid or die "fork failed: $!\n";
 
     if ($pid == 0) {
+        umask 0077;
         exec @openvpn_cmd;
         die "Failed to exec openvpn: $!\n";
     }

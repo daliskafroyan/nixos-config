@@ -51,6 +51,17 @@
   networking.networkmanager.plugins = with pkgs; [
     networkmanager-openvpn
   ];
+  # Tailscale's openresolv fallback keeps forwarding DNS to the previous
+  # network's resolvers after a resume or network change; with resolved it
+  # only takes *.ts.net and the rest follows the current network's DNS.
+  # Disable LLMNR (5355) and mDNS (5353) listeners to prevent LAN name spoofing.
+  services.resolved = {
+    enable = true;
+    settings.Resolve = {
+      LLMNR = false;
+      MulticastDNS = false;
+    };
+  };
   # Private access to gaikiken and its Jellyfin instance from any network.
   services.tailscale.enable = true;
   networking.firewall = {

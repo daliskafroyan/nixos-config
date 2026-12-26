@@ -36,6 +36,8 @@ All Syncthing peers that require direct connectivity must join the same Tailnet.
 
 Because Docker's `FORWARD`/DNAT chains bypass `networking.firewall`, the Docker daemon defaults published container ports (`-p HOST:CONTAINER`) to `127.0.0.1` (`daemon.settings.ip = "127.0.0.1"`) and allocates bridge networks from `192.168.240.0/20` (`/24` slices) so container bridges never overlap `172.16.0.0/12` work VPN subnets.
 
+`systemd-resolved` handles split DNS for Tailscale while explicitly disabling both LLMNR (`5355`) and MulticastDNS (`5353`) so no multicast resolver listeners or LAN name-spoofing queries are active.
+
 Inspect listeners and firewall state after a switch:
 
 ```bash
