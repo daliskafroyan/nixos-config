@@ -44,7 +44,7 @@ systemctl status syncthing --no-pager
 
 ## Memory-pressure policy
 
-This host runs **earlyoom** as its only early memory-pressure responder. `systemd-oomd` is explicitly disabled. Earlyoom begins intervention only when both available memory is below 8% and free zram swap is below 15%; it then targets the largest eligible workload. Earlyoom's candidate policy excludes the Niri compositor with `--avoid '^niri$'`. Noctalia is intentionally not protected as a whole because it owns child application processes and development workloads.
+This host runs **earlyoom** as its only early memory-pressure responder. `systemd-oomd` is explicitly disabled. Earlyoom begins intervention only when both available memory is below 8% and free zram swap is below 15%; it then targets the largest eligible workload. Earlyoom's candidate policy excludes both Wayland compositors (Umbriel, the default session, and Niri, the fallback session) with `--avoid '^(niri|umbriel)$'`. Noctalia is intentionally not protected as a whole because it owns child application processes and development workloads.
 
 Inspect memory state and incident evidence:
 
@@ -54,7 +54,6 @@ zramctl
 swapon --show
 systemctl status earlyoom --no-pager
 journalctl -u earlyoom -b --no-pager
-systemctl --user show niri.service --property=MemoryCurrent --property=MemoryPeak
 systemctl --user show noctalia.service --property=MemoryCurrent --property=MemoryPeak
 journalctl -k -b --grep='[Oo]ut of memory|[Kk]illed process' --no-pager
 ```

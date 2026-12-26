@@ -1,23 +1,30 @@
 # Graphical Appearance Operations
 
-This document records the graphical appearance policy and its verification steps.
+This document records the unified graphical appearance policy and its verification steps.
 
-## Baseline before the unified theme policy
+## Active theme policy
 
-Before this change, the active NixOS generation was **201**. Its immediate rollback candidate is generation **200**.
+Noctalia owns the session's dark/light mode (`Mod+Shift+T` or `noctalia msg theme-mode-toggle`) and propagates changes through `~/.config/noctalia/scripts/sync-system-theme.sh`.
 
-The baseline appearance was:
-
-| Area | Baseline setting |
+| Area | Active setting |
 | --- | --- |
-| Noctalia | `dark` mode |
-| Desktop preference | `prefer-dark` via the Noctalia theme hook |
-| GTK 3 and GTK 4 | `Gruvbox-Dark`, `oomox-gruvbox-dark`, and dark-app preference forced by `/etc/gtk-*/settings.ini` |
-| Session environment | `GTK_THEME=Gruvbox-Dark` |
-| Zed theme | Explicit `dark` mode using `Gruvbox Dark Soft` |
-| Zed icon theme | Explicit `dark` mode using `Zed (Default)` |
+| Noctalia | `Gruvbox` builtin theme; `theme_mode_changed` hook runs `sync-system-theme.sh` |
+| Desktop & GTK (`gsettings`) | `org.gnome.desktop.interface` updated dynamically: `prefer-dark` / `Gruvbox-Dark` / `oomox-gruvbox-dark` in dark mode, `prefer-light` / `Gruvbox-Light` / `Adwaita` in light mode |
+| Wallpapers | Noctalia `[wallpaper]` switches between `~/Wallpapers/dark` and `~/Wallpapers/light` |
+| Zed theme | `"mode": "system"` (`Gruvbox Light Soft` / `Gruvbox Dark Soft`), enforced by `home.activation.zedThemeSettings` |
+| Zed icon theme | `"mode": "system"` (`Zed (Default)`) |
 
-Inspect the rollback baseline:
+Verify current desktop theme state:
+
+```bash
+noctalia msg theme-mode-get
+gsettings get org.gnome.desktop.interface color-scheme
+gsettings get org.gnome.desktop.interface gtk-theme
+```
+
+## Rollback
+
+Inspect installed generations:
 
 ```bash
 nixos-rebuild list-generations

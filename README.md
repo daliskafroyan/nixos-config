@@ -79,21 +79,3 @@ Otherwise reboot and select a known-good NixOS generation in the systemd-boot me
 4. Rebuild with `sudo nixos-rebuild switch --flake path:~/system-configuration#<hostname>`.
 
 `flake.nix` auto-discovers host directories under `hosts/`, so you do not need to edit it for another x86_64 host.
-
-## Encrypted Wallpaper
-
-The moving wallpapers are stored in the repo as encrypted files:
-
-- encrypted assets: `assets/wallpapers/<name>.mp4.age`
-- local runtime files: `~/.local/share/wallpapers/<name>.mp4`
-- active wallpaper pointer: `~/.local/share/wallpapers/current.mp4`
-
-Helper scripts:
-
-```bash
-./scripts/encrypt-wallpaper /path/to/video.mp4 2
-./scripts/decrypt-wallpaper
-./scripts/set-wallpaper 2
-```
-
-`./scripts/switch` will also decrypt all `assets/wallpapers/*.mp4.age` files automatically when your private key exists at `~/.ssh/id_ed25519_personal`.

@@ -444,15 +444,24 @@ in
       ${pkgs.python3}/bin/python3 - <<'PY'
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
 
+COMMENT_RE = re.compile(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*[\s\S]*?\*/')
+TRAILING_COMMA_RE = re.compile(r'("(?:\\.|[^"\\])*")|,(\s*[}\]])')
+
 path = Path.home() / ".config/zed/settings.json"
 text = path.read_text()
-# Existing Zed settings permit leading // documentation comments. The
-# migration rewrites strict JSON while preserving every settings key.
-json_text = "\n".join(
-    line for line in text.splitlines() if not line.lstrip().startswith("//")
+# Zed settings use JSONC (line/block comments and trailing commas). Strip both
+# outside string literals and rewrite strict JSON preserving all keys.
+no_comments = COMMENT_RE.sub(
+    lambda m: m.group(1) if m.group(1) is not None else "",
+    text,
+)
+json_text = TRAILING_COMMA_RE.sub(
+    lambda m: m.group(1) if m.group(1) is not None else m.group(2),
+    no_comments,
 )
 settings = json.loads(json_text)
 

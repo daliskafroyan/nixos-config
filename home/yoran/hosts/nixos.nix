@@ -24,6 +24,8 @@
             criteria = "eDP-1";
             status = "enable";
             mode = "2880x1800@120Hz";
+            scale = 1.75;
+            position = "0,0";
           }
         ];
       }

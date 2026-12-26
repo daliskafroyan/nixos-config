@@ -2,7 +2,7 @@
 # Reference: https://docs.noctalia.dev/umbriel/
 # Check edits with `umbriel config validate`; most changes apply on save.
 #
-# Noctalia, mpvpaper and the policykit agent are Home Manager user services
+# Noctalia, kanshi and the policykit agent are Home Manager user services
 # bound to graphical-session.target, so nothing is autostarted from here.
 
 [general]
@@ -16,10 +16,8 @@ attach_modal_dialogs = true
 [output.eDP-1]
 mode = "2880x1800@120"
 scale = 1.75
-# Right of the 1920-wide external monitor. With the lid closed Umbriel keeps
-# this output at its position, and at 0,0 it overlapped DP-1, so Noctalia's
-# eDP-1 notification toasts were drawn on the external screen too.
-position = [1920, 0]
+# Kanshi (home/yoran/hosts/nixos.nix) manages output positions for docked and
+# undocked profiles so eDP-1 (0,0) and external displays do not conflict.
 
 # ==============================================================================
 # Input
