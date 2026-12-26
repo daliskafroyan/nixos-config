@@ -264,7 +264,6 @@ in
     # Desktop app (t3code-desktop) and `t3` CLI; 25.11 has no t3code.
     pkgsUnstable.t3code
     inputs.claude-code.packages.${pkgs.stdenv.hostPlatform.system}.default
-    inputs.openspec.packages.${pkgs.stdenv.hostPlatform.system}.default
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.aven
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-agent-acp
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.agentsview
