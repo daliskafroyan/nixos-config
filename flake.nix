@@ -8,7 +8,10 @@
       url = "github:nix-community/home-manager/release-25.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    claude-code.url = "github:sadjow/claude-code-nix";
+    claude-code = {
+      url = "github:sadjow/claude-code-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -33,20 +36,24 @@
     };
   };
 
-  outputs = inputs@{ nixpkgs, home-manager, ... }:
+  outputs = inputs@{ nixpkgs, ... }:
     let
       lib = nixpkgs.lib;
       system = "x86_64-linux";
       username = "yoran";
+      # Single lazy unstable instance shared across hosts that need newer leaf
+      # packages; hosts that never reference pkgsUnstable never evaluate it.
+      pkgsUnstable = import inputs.nixpkgs-unstable {
+        inherit system;
+        config.allowUnfree = true;
+      };
       hostEntries = builtins.readDir ./hosts;
       hostNames = builtins.filter (name: hostEntries.${name} == "directory" && name != "common") (builtins.attrNames hostEntries);
       mkHost = hostName: nixpkgs.lib.nixosSystem {
-        specialArgs = { inherit inputs hostName username; };
+        specialArgs = { inherit inputs hostName username pkgsUnstable; };
         modules = [
           { nixpkgs.hostPlatform = system; }
           (./hosts + "/${hostName}")
-          inputs.sops-nix.nixosModules.sops
-          home-manager.nixosModules.home-manager
         ];
       };
     in

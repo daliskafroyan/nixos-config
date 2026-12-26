@@ -1,10 +1,11 @@
-{ pkgs, inputs, username, ... }:
+{ pkgs, inputs, username, pkgsUnstable, ... }:
 
 {
   imports = [ inputs.umbriel.nixosModules.default ];
 
   nixpkgs.config.allowUnfree = true;
   nix.settings = {
+    auto-optimise-store = true;
     experimental-features = [ "nix-command" "flakes" ];
     extra-substituters = [
       "https://noctalia.cachix.org"
@@ -26,7 +27,7 @@
   programs.umbriel.enable = true;
   programs.niri = {
     enable = true;
-    package = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.niri;
+    package = pkgsUnstable.niri;
   };
   programs.steam.enable = true;
   programs.xwayland.enable = true;
@@ -114,6 +115,10 @@
     options = "--delete-older-than 30d";
     persistent = true;
     randomizedDelaySec = "45min";
+  };
+  nix.optimise = {
+    automatic = true;
+    dates = [ "weekly" ];
   };
   services.power-profiles-daemon.enable = true;
   services.upower.enable = true;

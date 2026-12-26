@@ -1,10 +1,12 @@
-{ inputs, hostName, username, ... }:
+{ inputs, hostName, username, pkgsUnstable, ... }:
 
 let
   userHomeModule = ../../home + "/${username}.nix";
 in
 {
   imports = [
+    inputs.sops-nix.nixosModules.sops
+    inputs.home-manager.nixosModules.home-manager
     ../../modules/system.nix
     ../../modules/fonts.nix
     ../../modules/packages.nix
@@ -17,7 +19,7 @@ in
     useGlobalPkgs = true;
     useUserPackages = true;
     backupFileExtension = "backup";
-    extraSpecialArgs = { inherit inputs hostName username; };
+    extraSpecialArgs = { inherit inputs hostName username pkgsUnstable; };
     users.${username} = import userHomeModule;
   };
 
