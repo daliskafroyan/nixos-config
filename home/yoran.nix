@@ -295,6 +295,8 @@ in
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
+    # Host addresses stay out of this public repo; they are set there per host.
+    includes = [ "~/.config/private/ssh-hosts" ];
     matchBlocks = {
       "*" = {
         forwardAgent = false;
@@ -324,21 +326,18 @@ in
       };
 
       lambda-dev = {
-        hostname = "staging.example.com";
         user = "lambda";
         identityFile = [ "~/.ssh/lambda-staging" ];
         identitiesOnly = true;
       };
 
       lambda-staging = {
-        hostname = "staging.example.com";
         user = "lambda";
         identityFile = [ "~/.ssh/lambda-staging" ];
         identitiesOnly = true;
       };
 
       lambda-prod = {
-        hostname = "production.example.com";
         user = "lambda";
         identityFile = [ "~/.ssh/lambda-prod" ];
         identitiesOnly = true;
@@ -346,7 +345,7 @@ in
 
       gaikiken = {
         # Tailscale stays reachable when the server moves to another network.
-        hostname = "home.example.com";
+        hostname = "gaikiken.tailnet.internal";
         user = "yoran";
         identityFile = [ "~/.ssh/id_ed25519_gaikiken" ];
         identitiesOnly = true;

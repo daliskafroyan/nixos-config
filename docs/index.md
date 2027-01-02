@@ -15,12 +15,12 @@ flowchart LR
     gaikiken["gaikiken (外気圏 · Home Server)\ntag:server · Jellyfin · Syncthing"]
   end
 
-  subgraph vps["Jakarta VPS (address hidden)"]
+  subgraph vps["Jakarta VPS"]
     denriken["denriken (電離圏 · Relay & Vault)\nCaddy :443 · Headscale · Vaultwarden · Gatus\nage-encrypted daily snapshots"]
   end
 
-  nixos <-->|"Control plane (hs.yoran.dev)"| denriken
-  gaikiken <-->|"Control plane (hs.yoran.dev)"| denriken
+  nixos <-->|"Control plane (hs.example.com)"| denriken
+  gaikiken <-->|"Control plane (hs.example.com)"| denriken
   nixos <-->|"WireGuard mesh (:22, :8096, :22000)"| gaikiken
   denriken -->|"rsync over SSH (.tar.zst.age)"| nixos
   nixos -->|"Syncthing (~/Documents)"| gaikiken

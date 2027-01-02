@@ -7,7 +7,7 @@
 - **Revisit when:** Isolating work repositories, VPN, and databases inside a dedicated `containers.work` (`systemd-nspawn`) or `microvm.nix` guest
 
 ## Context
-During a live socket audit on `nixos`, local Docker Compose containers (`wordpress` on `:8090` and `wordpress-db` on `:3308`) were listening on `0.0.0.0`/`[::]` and reachable from untrusted LANs despite `networking.firewall.enable = true`. In addition, Docker had allocated eight `/16` bridge networks (`172.17.0.0/16`–`172.24.0.0/16`) directly adjacent to corporate VPN subnets (`staging.example.com`), and `systemd-resolved` was listening on `0.0.0.0:5355` (LLMNR) and `:5353` (mDNS).
+During a live socket audit on `nixos`, local Docker Compose containers (a WordPress site on `:8090` and its database on `:3308`) were listening on `0.0.0.0`/`[::]` and reachable from untrusted LANs despite `networking.firewall.enable = true`. In addition, Docker had allocated eight `/16` bridge networks (`172.17.0.0/16`–`172.24.0.0/16`) directly adjacent to corporate VPN subnets, and `systemd-resolved` was listening on `0.0.0.0:5355` (LLMNR) and `:5353` (mDNS).
 
 ## Decision
 1. Set `virtualisation.docker.daemon.settings.ip = "127.0.0.1"` in `modules/system.nix` so `-p HOST:CONTAINER` binds loopback unless `0.0.0.0:` is explicitly specified.

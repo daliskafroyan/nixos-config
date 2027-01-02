@@ -4,7 +4,7 @@
 - **Tags:** #learning #networking #tls #http2 #monitoring #gatus #caddy
 
 ## Symptom
-Immediately after upgrading `denriken` from NixOS 25.11 to 26.11 (`gatus 5.38.0`, `caddy 2.11.9`, Go `1.27`), Gatus's 24-hour response-time chart for `hs.yoran.dev/health` and `vw.yoran.dev/alive` dropped vertically from a flat **~25 ms** to **~1 ms**.
+Immediately after upgrading `denriken` from NixOS 25.11 to 26.11 (`gatus 5.38.0`, `caddy 2.11.9`, Go `1.27`), Gatus's 24-hour response-time chart for `hs.example.com/health` and `vw.example.com/alive` dropped vertically from a flat **~25 ms** to **~1 ms**.
 
 ## Root Cause (Measured with `curl -w`)
 Running back-to-back probes directly on `denriken` separated connection setup from proxy/app processing:

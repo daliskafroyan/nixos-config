@@ -149,7 +149,7 @@
       # loopback by default unless 0.0.0.0: is requested explicitly.
       ip = "127.0.0.1";
       # Keep container bridges out of 172.16.0.0/12 so they never collide with
-      # work VPN routes (e.g. lambda-staging on staging.example.com).
+      # work VPN routes.
       default-address-pools = [
         {
           base = "192.168.240.0/20";

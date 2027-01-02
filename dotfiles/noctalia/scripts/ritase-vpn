@@ -6,12 +6,17 @@ use IO::Socket::UNIX;
 use MIME::Base64 qw(decode_base64 encode_base64);
 use Socket qw(SOCK_STREAM inet_ntoa);
 
+# Addresses stay out of this public repo. The file holds "key = value" lines:
+# remote_host, remote_port, staging_db_host, production_db_host.
+my $private_path = '/home/yoran/.config/private/ritase-vpn.conf';
+my %private = read_private($private_path);
+
 my $profile_name      = 'ritase-royan-vpn';
-my $remote_host       = 'vpn.example.com';
-my $remote_port       = '1194';
+my $remote_host = $private{remote_host};
+my $remote_port = $private{remote_port};
 my $default_username  = 'nil';
-my $staging_db_host   = 'staging-db.example.com';
-my $production_db_host = 'production-db.example.com';
+my $staging_db_host = $private{staging_db_host};
+my $production_db_host = $private{production_db_host};
 my $management_socket = "/run/ritase-vpn-$$.sock";
 
 my $ca_path = '/home/yoran/.local/share/networkmanagement/certificates/nm-openvpn/ritase-royan-vpn-ca.pem';
@@ -21,6 +26,20 @@ my $tls_auth_path = '/home/yoran/.local/share/networkmanagement/certificates/nm-
 
 END {
     unlink $management_socket if defined $management_socket && -e $management_socket;
+}
+
+sub read_private {
+    my ($path) = @_;
+    open my $fh, '<', $path or die "Cannot read $path: $!\n";
+    my %values;
+    while (my $line = <$fh>) {
+        $values{$1} = $2 if $line =~ /^\s*(\w+)\s*=\s*(\S+)\s*$/;
+    }
+    close $fh;
+    for my $key (qw(remote_host remote_port staging_db_host production_db_host)) {
+        die "$path is missing $key\n" unless defined $values{$key};
+    }
+    return %values;
 }
 
 sub usage {
