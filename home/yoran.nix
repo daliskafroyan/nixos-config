@@ -10,9 +10,8 @@ let
     else
       [ ];
 
-  # widnyana's agent prompts (meta7 coordinator, design-graph notes). Fetched
-  # rather than copied: the repo has no license. meta7.prompt hardcodes
-  # ~/.dotfiles/agents, so it is linked there.
+  # widnyana's agent prompts (design-graph notes, imported by ~/.claude/CLAUDE.md).
+  # Fetched rather than copied: the repo has no license.
   widnyanaDotfiles = pkgs.fetchFromGitHub {
     owner = "widnyana";
     repo = "dotfiles";
@@ -20,30 +19,6 @@ let
     hash = "sha256-gUmnhj5qufD3pWgdz10KwrTFFwzsdLxi8I23FINDxBA=";
   };
 
-  # claude-meta7 PROMPT [claude args...]: run Claude Code with meta7 as the
-  # system prompt, feeding PROMPT (a .context/.impl file, or - for stdin).
-  # CLAUDE_META7_CLAUDE picks the launcher, CLAUDE_META7_MODEL the model.
-  claudeMeta7 = ''
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if [ $# -eq 0 ] || [ "$1" = -h ] || [ "$1" = --help ]; then
-      echo "usage: ''${0##*/} PROMPT [claude args...]  (PROMPT: file, or - for stdin)" >&2
-      [ $# -gt 0 ] && exit 0 || exit 2
-    fi
-    prompt=$1
-    shift
-    args=(
-      --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Agent,TaskCreate,TaskUpdate,TaskGet,TaskList,WebFetch,WebSearch"
-      --system-prompt-file "$HOME/.dotfiles/agents/meta7.prompt"
-    )
-    [ -n "''${CLAUDE_META7_MODEL:-}" ] && args+=(--model "$CLAUDE_META7_MODEL")
-    launcher=''${CLAUDE_META7_CLAUDE:-claude}
-    if [ "$prompt" = - ]; then
-      exec "$launcher" "''${args[@]}" "$@"
-    fi
-    [ -f "$prompt" ] || { echo "''${0##*/}: prompt file not found: $prompt" >&2; exit 1; }
-    exec "$launcher" "''${args[@]}" "$@" < "$prompt"
-  '';
 in
 {
   imports = hostImports;
@@ -56,7 +31,23 @@ in
   xdg.mimeApps = {
     enable = true;
     defaultApplications = {
-      "x-scheme-handler/paper" = [ "paper-desktop.desktop" ];
+      "x-scheme-handler/http" = [ "helium.desktop" ];
+      "x-scheme-handler/https" = [ "helium.desktop" ];
+      "x-scheme-handler/about" = [ "helium.desktop" ];
+      "x-scheme-handler/unknown" = [ "helium.desktop" ];
+      "text/html" = [ "helium.desktop" ];
+      "application/xhtml+xml" = [ "helium.desktop" ];
+      "application/msword" = [ "writer.desktop" ];
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document" = [ "writer.desktop" ];
+      "application/vnd.oasis.opendocument.text" = [ "writer.desktop" ];
+      "application/rtf" = [ "writer.desktop" ];
+      "application/vnd.ms-excel" = [ "calc.desktop" ];
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" = [ "calc.desktop" ];
+      "application/vnd.oasis.opendocument.spreadsheet" = [ "calc.desktop" ];
+      "text/csv" = [ "calc.desktop" ];
+      "application/vnd.ms-powerpoint" = [ "impress.desktop" ];
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation" = [ "impress.desktop" ];
+      "application/vnd.oasis.opendocument.presentation" = [ "impress.desktop" ];
       "image/avif" = [ "org.gnome.Loupe.desktop" ];
       "image/bmp" = [ "org.gnome.Loupe.desktop" ];
       "image/gif" = [ "org.gnome.Loupe.desktop" ];
@@ -71,11 +62,10 @@ in
   };
   home.packages = with pkgs; [
 
-    gitui
     loupe
     lxqt.lxqt-policykit
-    xfce.thunar-volman
-    xfce.tumbler
+    thunar-volman
+    tumbler
   ];
 
   # LazyVim manages its own plugins; Nix only provides Neovim and the external
@@ -84,6 +74,11 @@ in
     enable = true;
     viAlias = true;
     vimAlias = true;
+    withRuby = false;
+    withPython3 = false;
+    # HM 26.11 writes provider settings to nvim/init.lua, which clashes with
+    # the out-of-store nvim link below; pass them through the wrapper instead.
+    sideloadInitLua = true;
     extraPackages = with pkgs; [
       curl
       fd
@@ -98,6 +93,10 @@ in
   home.sessionVariables = {
     EDITOR = "nvim";
     VISUAL = "nvim";
+    BROWSER = "helium";
+    # Claude Code comes from the flake; a self-installed copy in
+    # ~/.local/share/claude would share the login and race its refresh.
+    DISABLE_AUTOUPDATER = "1";
     # Secrets are encrypted to the age key ssh-to-age derives from this SSH
     # key, the same one sops-nix imports (modules/secrets.nix).
     SOPS_AGE_KEY_CMD = "ssh-to-age -private-key -i $HOME/.ssh/id_ed25519_personal";
@@ -108,40 +107,10 @@ in
   # Apps that draw their own cursor read XCURSOR_THEME/SIZE; keep them in step
   # with Umbriel's [input.cursor] so the pointer looks the same everywhere.
   home.pointerCursor = {
+    enable = true;
     name = "Adwaita";
     package = pkgs.adwaita-icon-theme;
     size = 24;
-  };
-
-  programs.helix = {
-    enable = true;
-    settings = {
-      theme = "gruvbox";
-      editor = {
-        mouse = true;
-        cursorline = true;
-        bufferline = "multiple";
-        color-modes = true;
-        true-color = true;
-
-        cursor-shape = {
-          normal = "block";
-          insert = "bar";
-          select = "underline";
-        };
-
-        indent-guides = {
-          render = true;
-        };
-
-        soft-wrap = {
-          enable = true;
-        };
-      };
-    };
-    extraPackages = with pkgs; [
-      nil
-    ];
   };
 
   programs.bash = {
@@ -163,15 +132,13 @@ in
       tunnel-down = "systemctl --user stop cloudflared-quick-tunnel";
       tunnel-status = "systemctl --user status cloudflared-quick-tunnel --no-pager";
       tunnel-url = "journalctl --user -u cloudflared-quick-tunnel --no-pager -n 100 | grep -oE 'https://[-a-z0-9]+\\.trycloudflare\\.com' | tail -n 1";
+      vpn-otp = ''oathtool --base32 --totp "$(cat /run/secrets/ritase/totp)" | tee /dev/tty | wl-copy'';
       vpn-up = ''sudo "$HOME/.local/bin/ritase-vpn" up'';
       vpn-up-full = ''sudo "$HOME/.local/bin/ritase-vpn" up-full'';
       vpn-down = ''sudo "$HOME/.local/bin/ritase-vpn" down'';
       vpn-status = ''"$HOME/.local/bin/ritase-vpn" status'';
       vpn-up-nm = ''nmcli --ask connection up id "ritase-royan-vpn"'';
       vpn-down-nm = ''nmcli connection down id "ritase-royan-vpn"'';
-      vpn-scolarsia-up = ''sudo "$HOME/.local/bin/scolarsia-vpn" up'';
-      vpn-scolarsia-down = ''sudo "$HOME/.local/bin/scolarsia-vpn" down'';
-      vpn-scolarsia-status = ''"$HOME/.local/bin/scolarsia-vpn" status'';
     };
   };
 
@@ -180,6 +147,10 @@ in
     settings = builtins.fromTOML (builtins.readFile ../dotfiles/starship.toml);
   };
   home.file = {
+    ".local/bin/ghproxy" = {
+      source = ../scripts/ghproxy;
+      executable = true;
+    };
     ".local/bin/ritase-vpn" = {
       source = ../dotfiles/noctalia/scripts/ritase-vpn;
       executable = true;
@@ -201,6 +172,15 @@ in
         in
         ''
           #!/usr/bin/env bash
+          # Never refresh the login from the bar: refresh tokens are single
+          # use, and racing the interactive claude after boot revokes it.
+          # Wait for a real session to refresh, then report again.
+          expires=$(${pkgs.jq}/bin/jq -r '.claudeAiOauth.expiresAt // 0' \
+            "$HOME/.claude/.credentials.json" 2>/dev/null || echo 0)
+          if [ "$expires" -le $(( $(date +%s) * 1000 + 60000 )) ]; then
+            echo "claude-usage: access token expired; waiting for claude to refresh it" >&2
+            exit 3
+          fi
           exec ${pkgs.nodejs}/bin/node ${../dotfiles/noctalia/scripts/claude-usage.mjs} \
             ${claudeAgentAcp}/lib/node_modules/@agentclientprotocol/claude-agent-acp/node_modules/@anthropic-ai/claude-agent-sdk/sdk.mjs \
             ${claudeCode}/bin/claude
@@ -239,20 +219,6 @@ in
         '';
     };
     ".dotfiles/agents".source = "${widnyanaDotfiles}/agents";
-    # meta7's BENDTT: Bend 2's support dir (bendtt.lean, base.bend, effs).
-    ".bend/bend2".source = "${inputs.bend.packages.${pkgs.stdenv.hostPlatform.system}.default}/libexec/bend/bend2";
-    ".local/bin/claude-meta7" = {
-      executable = true;
-      text = claudeMeta7;
-    };
-    # Same, with every meta7 agent wave running on DeepSeek.
-    ".local/bin/claude-meta7-ds" = {
-      executable = true;
-      text = ''
-        #!/usr/bin/env bash
-        exec env CLAUDE_META7_CLAUDE=claude-deepseek "$HOME/.local/bin/claude-meta7" "$@"
-      '';
-    };
     # gh with the work account under ~/codes/work, the active one elsewhere.
     # A wrapper rather than direnv, so agents and editors get it too.
     ".local/bin/gh" = {
@@ -269,9 +235,67 @@ in
         exec ${pkgs.gh}/bin/gh "$@"
       '';
     };
-    ".local/bin/scolarsia-vpn" = {
-      source = ../dotfiles/noctalia/scripts/scolarsia-vpn;
+    # Claude in Chrome for Helium. Claude Code only registers its native
+    # messaging host for the browsers it knows (Chrome, Chromium, Brave, ...),
+    # so Helium gets the same manifest by hand.
+    ".config/net.imput.helium/NativeMessagingHosts/com.anthropic.claude_code_browser_extension.json".text =
+      let
+        claudeCode = inputs.claude-code.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        host = pkgs.writeShellScript "claude-chrome-native-host" ''
+          exec ${claudeCode}/bin/claude --chrome-native-host
+        '';
+      in
+      builtins.toJSON {
+        name = "com.anthropic.claude_code_browser_extension";
+        description = "Claude Code Browser Extension Native Host";
+        path = "${host}";
+        type = "stdio";
+        allowed_origins = [ "chrome-extension://fcoeoabgfenejglbffodgkkbkcdhcgfn/" ];
+      };
+    # PR-Agent (docs.pr-agent.ai) from its Docker image, reviewing on DeepSeek.
+    # The GitHub account follows the PR URL: dev-ritase uses the work account,
+    # anything else goes through the gh wrapper above. Keys go in by name,
+    # never on the command line.
+    ".local/bin/pr-agent" = {
       executable = true;
+      text = ''
+        #!/usr/bin/env bash
+        set -euo pipefail
+        key_file=/run/secrets/deepseek/api-key
+        if [ ! -r "$key_file" ]; then
+          echo "pr-agent: $key_file missing; add deepseek/api-key to secrets/secrets.yaml" >&2
+          exit 1
+        fi
+        # pr-agent only takes --pr_url/--issue_url; accept the dashed spelling.
+        args=()
+        work=
+        for a in "$@"; do
+          case "$a" in
+            --pr-url*) a="--pr_url''${a#--pr-url}" ;;
+            --issue-url*) a="--issue_url''${a#--issue-url}" ;;
+          esac
+          case "$a" in *github.com/dev-ritase/*) work=1 ;; esac
+          args+=("$a")
+        done
+        if [ -z "''${GH_TOKEN:-}" ]; then
+          if [ -n "$work" ]; then
+            GH_TOKEN=$(${pkgs.gh}/bin/gh auth token -u firstaroyand)
+          else
+            GH_TOKEN=$("$HOME/.local/bin/gh" auth token)
+          fi
+        fi
+        model="deepseek/''${PR_AGENT_MODEL:-deepseek-flash}"
+        DEEPSEEK__KEY="$(cat "$key_file")"
+        GITHUB__USER_TOKEN="$GH_TOKEN"
+        export DEEPSEEK__KEY GITHUB__USER_TOKEN
+        exec docker run --rm -it \
+          -e DEEPSEEK__KEY -e GITHUB__USER_TOKEN \
+          -e CONFIG__GIT_PROVIDER=github \
+          -e CONFIG__MODEL="$model" \
+          -e CONFIG__FALLBACK_MODELS="[\"$model\"]" \
+          -e CONFIG__CUSTOM_MODEL_MAX_TOKENS=128000 \
+          pragent/pr-agent@sha256:8978ae8f025883159ccc6f5bec51e6553347c77d14dbc5ca4bf3bb4a8726eb43 "''${args[@]}"
+      '';
     };
     ".local/share/applications/dbeaver.desktop" = {
       text = ''
@@ -297,58 +321,66 @@ in
     enableDefaultConfig = false;
     # Host addresses stay out of this public repo; they are set there per host.
     includes = [ "~/.config/private/ssh-hosts" ];
-    matchBlocks = {
+    settings = {
       "*" = {
-        forwardAgent = false;
-        serverAliveInterval = 0;
-        serverAliveCountMax = 3;
-        compression = false;
-        addKeysToAgent = "no";
-        hashKnownHosts = false;
-        userKnownHostsFile = "~/.ssh/known_hosts";
-        controlMaster = "no";
-        controlPath = "~/.ssh/master-%r@%n:%p";
-        controlPersist = "no";
+        ForwardAgent = false;
+        ServerAliveInterval = 0;
+        ServerAliveCountMax = 3;
+        Compression = false;
+        AddKeysToAgent = "no";
+        HashKnownHosts = false;
+        UserKnownHostsFile = "~/.ssh/known_hosts";
+        ControlMaster = "no";
+        ControlPath = "~/.ssh/master-%r@%n:%p";
+        ControlPersist = "no";
       };
 
       github-personal = {
-        hostname = "github.com";
-        user = "git";
-        identityFile = [ "~/.ssh/id_ed25519_personal" ];
-        identitiesOnly = true;
+        HostName = "github.com";
+        User = "git";
+        IdentityFile = [ "~/.ssh/id_ed25519_personal" ];
+        IdentitiesOnly = true;
       };
 
       github-work = {
-        hostname = "github.com";
-        user = "git";
-        identityFile = [ "~/.ssh/id_ed25519_work" ];
-        identitiesOnly = true;
+        HostName = "github.com";
+        User = "git";
+        IdentityFile = [ "~/.ssh/id_ed25519_work" ];
+        IdentitiesOnly = true;
       };
 
       lambda-dev = {
-        user = "lambda";
-        identityFile = [ "~/.ssh/lambda-staging" ];
-        identitiesOnly = true;
+        User = "lambda";
+        IdentityFile = [ "~/.ssh/lambda-staging" ];
+        IdentitiesOnly = true;
       };
 
       lambda-staging = {
-        user = "lambda";
-        identityFile = [ "~/.ssh/lambda-staging" ];
-        identitiesOnly = true;
+        User = "lambda";
+        IdentityFile = [ "~/.ssh/lambda-staging" ];
+        IdentitiesOnly = true;
       };
 
       lambda-prod = {
-        user = "lambda";
-        identityFile = [ "~/.ssh/lambda-prod" ];
-        identitiesOnly = true;
+        User = "lambda";
+        IdentityFile = [ "~/.ssh/lambda-prod" ];
+        IdentitiesOnly = true;
       };
 
       gaikiken = {
-        # Tailscale stays reachable when the server moves to another network.
-        hostname = "gaikiken.tailnet.internal";
-        user = "yoran";
-        identityFile = [ "~/.ssh/id_ed25519_gaikiken" ];
-        identitiesOnly = true;
+        # Its MagicDNS name on our Headscale tailnet: reachable from any network
+        # once gaikiken joins.
+        HostName = "gaikiken.tailnet.internal";
+        User = "yoran";
+        IdentityFile = [ "~/.ssh/id_ed25519_gaikiken" ];
+        IdentitiesOnly = true;
+      };
+
+      # The Jakarta VPS (hosts/denriken): public IPv4, keys only.
+      denriken = {
+        User = "yoran";
+        IdentityFile = [ "~/.ssh/id_ed25519_denriken" ];
+        IdentitiesOnly = true;
       };
     };
   };
@@ -416,6 +448,28 @@ in
       ExecStart = "${inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/noctalia msg session lock";
     };
     Install.WantedBy = [ "lock.target" "sleep.target" ];
+  };
+
+  # Discord Rich Presence for herdr-core: "Herding N agents", counts only.
+  # The app ("Herdr Core") and its `logo` art asset live in the Discord
+  # Developer Portal; the ID is public, not a secret.
+  systemd.user.services.herdr-presence = {
+    Unit = {
+      Description = "Discord Rich Presence for herdr-core";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      Type = "simple";
+      ExecStart = "${pkgs.python3}/bin/python3 ${../scripts/herdr-presence}";
+      Environment = [
+        "HERDR_DISCORD_APP_ID=1585518257689858101"
+        "PATH=/run/current-system/sw/bin"
+      ];
+      Restart = "on-failure";
+      RestartSec = 30;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
   };
 
   systemd.user.services.lxqt-policykit-agent = {

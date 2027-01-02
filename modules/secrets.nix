@@ -22,6 +22,13 @@
       mode = "0400";
       path = "/home/${username}/.ssh/lambda-prod";
     };
+    # Base32 TOTP seed for the Ritase VPN, read by ~/.local/bin/ritase-vpn
+    # and the vpn-otp alias.
+    secrets."ritase/totp" = {
+      owner = username;
+      group = "users";
+      mode = "0400";
+    };
     # Read by ~/.local/bin/claude-deepseek.
     secrets."deepseek/api-key" = {
       owner = username;

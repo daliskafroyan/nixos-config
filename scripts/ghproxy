@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# ghproxy: reach GitHub through the denriken VPS when Fortinet blocks it.
+#   ghproxy up | down | status     manage the SOCKS tunnel (127.0.0.1:1081)
+#   ghproxy <command> [args...]    run a command with the tunnel as its proxy
+#   ghproxy                        open a shell with the proxy variables set
+# The tunnel is one ssh master connection, started on demand and reused.
+set -euo pipefail
+
+host="${GHPROXY_HOST:-denriken}"
+port="${GHPROXY_PORT:-1081}"
+sock="${XDG_RUNTIME_DIR:-/tmp}/ghproxy.sock"
+
+alive() { ssh -S "$sock" -O check "$host" >/dev/null 2>&1; }
+
+up() {
+  if alive; then return 0; fi
+  rm -f "$sock"
+  ssh -f -N -M -S "$sock" \
+    -D "127.0.0.1:$port" \
+    -o ExitOnForwardFailure=yes \
+    -o ServerAliveInterval=30 \
+    -o ControlPersist=no \
+    "$host"
+}
+
+down() { alive && ssh -S "$sock" -O exit "$host" >/dev/null 2>&1 || true; }
+
+case "${1:-}" in
+  up) up; echo "ghproxy: up on socks5h://127.0.0.1:$port" ;;
+  down) down; echo "ghproxy: down" ;;
+  status)
+    if alive; then echo "ghproxy: up on socks5h://127.0.0.1:$port"; else echo "ghproxy: down"; exit 1; fi
+    ;;
+  *)
+    up
+    export ALL_PROXY="socks5h://127.0.0.1:$port"
+    export all_proxy="$ALL_PROXY" HTTPS_PROXY="$ALL_PROXY" https_proxy="$ALL_PROXY"
+    # Hosts that must stay direct (the work VPN, tailnet, LAN, loopback).
+    export NO_PROXY="localhost,127.0.0.1,::1,.tailnet.internal,100.64.0.0/10,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+    export no_proxy="$NO_PROXY"
+    if [ "$#" -eq 0 ]; then exec "${SHELL:-bash}"; fi
+    exec "$@"
+    ;;
+esac

@@ -1,4 +1,4 @@
-{ pkgs, inputs, username, pkgsUnstable, ... }:
+{ pkgs, inputs, username, ... }:
 
 {
   imports = [ inputs.umbriel.nixosModules.default ];
@@ -25,10 +25,7 @@
   # Noctalia's own compositor is the default session; niri stays installed as a
   # fallback session that GDM can still start.
   programs.umbriel.enable = true;
-  programs.niri = {
-    enable = true;
-    package = pkgsUnstable.niri;
-  };
+  programs.niri.enable = true;
   programs.steam.enable = true;
   programs.xwayland.enable = true;
   # Lets prebuilt binaries (e.g. LSP servers downloaded by Mason) find a dynamic linker.
@@ -64,7 +61,16 @@
     };
   };
   # Private access to gaikiken and its Jellyfin instance from any network.
-  services.tailscale.enable = true;
+  # The tailnet is our own: Headscale on denriken (hosts/denriken/headscale.nix),
+  # not Tailscale's servers. tailscaled remembers the login server; joining
+  # once was:
+  #   sudo tailscale up --reset --force-reauth --login-server=https://hs.yoran.dev \
+  #     --authkey="$(ssh denriken sudo headscale preauthkeys create --user 1 -e 10m)"
+  # extraUpFlags only apply with authKeyFile, so they would not do this here.
+  services.tailscale = {
+    enable = true;
+    extraSetFlags = [ "--accept-dns=true" ];
+  };
   networking.firewall = {
     enable = true;
     interfaces.tailscale0 = {
@@ -158,8 +164,6 @@
       ];
     };
   };
-
-  virtualisation.waydroid.enable = true;
 
   environment.pathsToLink = [
     "/share/icons"

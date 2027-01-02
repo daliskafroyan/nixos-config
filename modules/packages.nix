@@ -77,107 +77,40 @@ let
     };
   };
 
-  drukBinary = pkgs.stdenvNoCC.mkDerivation {
-    pname = "druk";
-    version = "1.10.0";
+  # Adaptive teaching app (Electron, AGPL-3.0). Its in-app updater cannot
+  # replace a store path: bump version and hash here (hash is the release's
+  # published SHA-256). The AppImage's launcher passes --no-sandbox; this host
+  # allows user namespaces, so the launcher below keeps Electron's sandbox.
+  learnharness =
+    let
+      pname = "learnharness";
+      version = "0.8.0";
+      src = pkgs.fetchurl {
+        url = "https://github.com/amosblomqvist/learnharness/releases/download/v${version}/LearnHarness-${version}-x86_64.AppImage";
+        hash = "sha256-r3ibkQGXV3fXKaoE120msGuNsU86vNiuoVhVfGFPoLo=";
+      };
+      contents = pkgs.appimageTools.extract { inherit pname version src; };
+    in
+    pkgs.appimageTools.wrapType2 {
+      inherit pname version src;
 
-    src = pkgs.fetchurl {
-      url = "https://github.com/letstri/druk/releases/download/v1.10.0/druk-linux-x64.tar.gz";
-      hash = "sha256-rTwq1OiSWZdX8/HCKcBk4eWA4TjnBsd5yBr5uO5V6aU=";
+      extraInstallCommands = ''
+        install -Dm444 ${contents}/learnharness.desktop $out/share/applications/learnharness.desktop
+        substituteInPlace $out/share/applications/learnharness.desktop \
+          --replace-fail 'Exec=AppRun --no-sandbox %U' 'Exec=learnharness %U'
+        cp -r ${contents}/usr/share/icons $out/share/
+      '';
+
+      meta = with pkgs.lib; {
+        description = "Agent harness for learning: adaptive teaching, practice and a knowledge graph";
+        homepage = "https://github.com/amosblomqvist/learnharness";
+        license = licenses.agpl3Only;
+        maintainers = [ ];
+        platforms = [ "x86_64-linux" ];
+        sourceProvenance = with sourceTypes; [ binaryNativeCode ];
+        mainProgram = "learnharness";
+      };
     };
-
-    dontConfigure = true;
-    dontBuild = true;
-
-    sourceRoot = ".";
-
-    installPhase = ''
-      runHook preInstall
-      install -Dm0755 druk "$out/libexec/druk"
-      runHook postInstall
-    '';
-
-    meta = with pkgs.lib; {
-      description = "Terminal code editor with file tree, tabs, search, and git integration";
-      homepage = "https://github.com/letstri/druk";
-      license = licenses.mit;
-      maintainers = [ ];
-      platforms = [ "x86_64-linux" ];
-    };
-  };
-
-  # Druk is a Bun single-file executable: patching its ELF would remove the
-  # embedded editor payload and leave only the Bun runtime.  Run the unmodified
-  # binary in the FHS compatibility environment instead.
-  druk = pkgs.writeShellApplication {
-    name = "druk";
-    runtimeInputs = [ pkgs.steam-run ];
-    text = ''
-      exec steam-run ${drukBinary}/libexec/druk "$@"
-    '';
-  };
-
-  tldrawOffline = pkgs.appimageTools.wrapType2 rec {
-    pname = "tldraw-offline";
-    version = "1.11.0";
-
-    src = pkgs.fetchurl {
-      url = "https://github.com/tldraw/tldraw-offline/releases/download/v1.11.0/tldraw-offline-linux-x86_64.AppImage";
-      hash = "sha256-CUkGdHYz22gOYV5X+yAdB4yWi1Ii5zHJ53qgdnNEDgU=";
-    };
-
-    meta = with pkgs.lib; {
-      description = "Offline tldraw desktop application for local whiteboards and diagrams";
-      homepage = "https://offline.tldraw.com/";
-      license = licenses.unfree;
-      maintainers = [ ];
-      platforms = [ "x86_64-linux" ];
-      sourceProvenance = with sourceTypes; [ binaryNativeCode ];
-      mainProgram = "tldraw-offline";
-    };
-  };
-
-  # `wrapType2` exposes the AppImage executable but does not install a
-  # launcher entry, so provide one explicitly for desktop menus.
-  tldrawDesktopEntry = pkgs.makeDesktopItem {
-    name = "tldraw-offline";
-    desktopName = "tldraw";
-    comment = "Offline whiteboard and diagram editor";
-    exec = "tldraw-offline %U";
-    categories = [ "Office" "Graphics" ];
-    terminal = false;
-    startupNotify = true;
-  };
-
-  paperDesktop = pkgs.appimageTools.wrapType2 rec {
-    pname = "paper-desktop";
-    version = "0.5.2";
-
-    src = pkgs.fetchurl {
-      url = "https://download.paper.design/linux/appImage";
-      hash = "sha256-195ZhaNYUiIk/r/M4zaUZIPvjCQ1oTvCuck+7uV5Zq4=";
-    };
-
-    meta = with pkgs.lib; {
-      description = "Paper Desktop design tool";
-      homepage = "https://paper.design";
-      license = licenses.unfree;
-      maintainers = [ ];
-      platforms = [ "x86_64-linux" ];
-      mainProgram = "paper-desktop";
-    };
-  };
-
-  paperDesktopEntry = pkgs.makeDesktopItem {
-    name = "paper-desktop";
-    desktopName = "Paper";
-    comment = "Paper Desktop design tool";
-    exec = "paper-desktop %U";
-    categories = [ "Graphics" "Development" ];
-    mimeTypes = [ "x-scheme-handler/paper" ];
-    terminal = false;
-    startupNotify = true;
-  };
 
   # GTK 3 rejects `border-spacing`; the Gruvbox theme includes it in its
   # dropdown styling, producing a warning every time a GTK 3 application starts.
@@ -188,38 +121,26 @@ let
     '';
   });
 
-  obsidianUpstream = pkgs.obsidian.overrideAttrs (_: {
-    version = "1.12.7";
-    src = pkgs.fetchurl {
-      url = "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.12.7/obsidian-1.12.7.tar.gz";
-      hash = "sha256-/L4IsRHZwf2wm5wIlSsG4cgpxiFj66JYTEtOyFm+B50=";
+  # Upstream's package with our nixpkgs. Release 0.68.0's desktop entry runs
+  # `AppRun %U`, without the `--no-sandbox` its --replace-fail expects.
+  openbot =
+    let
+      expr = builtins.replaceStrings [ "'Exec=AppRun --no-sandbox %U'" ] [ "'Exec=AppRun %U'" ]
+        (builtins.readFile "${inputs.openbot}/nix/package.nix");
+    in
+    pkgs.callPackage (builtins.toFile "openbot.nix" expr) {
+      sources = pkgs.lib.importJSON "${inputs.openbot}/nix/sources.json";
     };
-  });
-
-  # ZapZap aborts when the notification daemon rejects CloseNotification for a
-  # notification that has already expired or been dismissed (DBus NotFound).
-  zapzap = pkgs.zapzap.overridePythonAttrs (old: {
-    postPatch = (old.postPatch or "") + ''
-      substituteInPlace zapzap/services/NotificationManager.py \
-        --replace-fail "            DBUS_IFACE.CloseNotification(self.id)" \
-"            try:
-                DBUS_IFACE.CloseNotification(self.id)
-            except Exception:
-                pass"
-    '';
-  });
 in
 {
   environment.systemPackages = with pkgs; [
     age
     ghostty
     authenticator
-    awscli2
+    oath-toolkit
     btop
     bubblewrap
     cloudflared
-    cmatrix
-    gamescope
     gh
     git
     jq
@@ -232,50 +153,46 @@ in
     openvpn
     sops
     ssh-to-age
-    xfce.thunar
-    xfce.thunar-archive-plugin
-    tor-browser
+    thunar
+    thunar-archive-plugin
     xarchiver
     gruvboxGtkTheme
     gruvbox-dark-icons-gtk
     adwaita-icon-theme
-    waydroid-helper
     wl-clipboard
     xwayland-satellite
-    chromium
+    wdisplays
     gnome-disk-utility
+    libreoffice
     inputs.helium-browser.packages.${pkgs.stdenv.hostPlatform.system}.helium
-    youtube-music
-    zapzap
+    tor-browser
+    pear-desktop
     inputs.zed.packages.${pkgs.stdenv.hostPlatform.system}.default
-    obsidianUpstream
+    # From unstable for 2.10.0+ (2.9.0 in 26.11; 2.5.5 bundled an expired cert).
+    pkgsUnstable.antigravity-ide
+    (pkgs.callPackage ./rscode.nix { })
+    obsidian
     discord
     dbeaver-bin
-    mongodb-compass
     mongosh
     fastfetch
     nodejs
     python3
-    druk
     herdrCore
     herdrApp
-    # Review tool used by the bercail Herdr layout; not in 25.11.
+    # Review tool used by the bercail Herdr layout (0.31.0 in unstable).
     pkgsUnstable.tuicr
-    # Desktop app (t3code-desktop) and `t3` CLI; 25.11 has no t3code.
-    pkgsUnstable.t3code
+    # Desktop app (t3code-desktop) and `t3` CLI.
+    t3code
     inputs.claude-code.packages.${pkgs.stdenv.hostPlatform.system}.default
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.aven
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-agent-acp
-    inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.agentsview
-    inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.gno
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr
-    obs-studio
-    tldrawOffline
-    tldrawDesktopEntry
-    paperDesktop
-    paperDesktopEntry
+    inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli
+    learnharness
     pavucontrol
     inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
-    inputs.bend.packages.${pkgs.stdenv.hostPlatform.system}.default
+    # PolyForm Noncommercial: personal projects only, not work.
+    openbot
   ];
 }

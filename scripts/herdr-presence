@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""herdr-presence: show herdr-core activity as Discord Rich Presence.
+
+Shows counts only (agents, working, terminals) -- never terminal names or
+paths, which carry work ticket IDs. Clears the status while herdr-core is down.
+
+Env:
+  HERDR_DISCORD_APP_ID   Discord application ID (required)
+  HERDR_PRESENCE_IMAGE   art asset key for the large image (default: logo)
+  HERDR_PRESENCE_EVERY   poll interval in seconds (default: 15)
+"""
+
+import json
+import os
+import socket
+import struct
+import subprocess
+import sys
+import time
+import uuid
+
+APP_ID = os.environ.get("HERDR_DISCORD_APP_ID", "")
+IMAGE = os.environ.get("HERDR_PRESENCE_IMAGE", "logo")
+EVERY = int(os.environ.get("HERDR_PRESENCE_EVERY", "15"))
+SHELLS = {"bash", "zsh", "fish", "sh", "nu", "shell"}
+
+OP_HANDSHAKE, OP_FRAME, OP_CLOSE = 0, 1, 2
+
+
+def log(msg):
+    print(f"herdr-presence: {msg}", file=sys.stderr, flush=True)
+
+
+# ---- herdr -------------------------------------------------------------
+
+def read_herdr():
+    """hc ls --json -> counts, or None when herdr-core is not reachable."""
+    try:
+        out = subprocess.run(
+            ["hc", "ls", "--json"], capture_output=True, text=True, timeout=10
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if out.returncode != 0:
+        return None
+    try:
+        terms = json.loads(out.stdout).get("terminals", [])
+    except (ValueError, AttributeError):
+        return None
+    live = [t for t in terms if t.get("state") == "live"]
+    agents = [t for t in live if t.get("agent") and t["agent"] not in SHELLS]
+    return {
+        "terminals": len(live),
+        "agents": len(agents),
+        "working": sum(1 for t in agents if t.get("status") == "working"),
+    }
+
+
+def plural(n, word):
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
+def to_activity(c, started):
+    if c is None:
+        return None
+    details = (
+        f"Herding {plural(c['agents'], 'agent')}" if c["agents"] else "Herding terminals"
+    )
+    state = f"{c['working']} working · {plural(c['terminals'], 'terminal')}"
+    return {
+        "details": details,
+        "state": state,
+        "timestamps": {"start": started},
+        "assets": {"large_image": IMAGE, "large_text": "Herdr Core"},
+    }
+
+
+# ---- Discord IPC -------------------------------------------------------
+
+class Discord:
+    def __init__(self, app_id):
+        self.app_id = app_id
+        self.sock = None
+
+    def _paths(self):
+        base = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+        for d in (base, f"{base}/app/com.discordapp.Discord", f"{base}/snap.discord"):
+            for i in range(10):
+                yield f"{d}/discord-ipc-{i}"
+
+    def _send(self, op, payload):
+        data = json.dumps(payload).encode()
+        self.sock.sendall(struct.pack("<II", op, len(data)) + data)
+
+    def _recv(self):
+        head = self._recv_exact(8)
+        op, length = struct.unpack("<II", head)
+        return op, json.loads(self._recv_exact(length) or b"{}")
+
+    def _recv_exact(self, n):
+        buf = b""
+        while len(buf) < n:
+            chunk = self.sock.recv(n - len(buf))
+            if not chunk:
+                raise ConnectionError("Discord closed the socket")
+            buf += chunk
+        return buf
+
+    def ensure(self):
+        """Connected and handshaken, or False (Discord not running)."""
+        if self.sock:
+            return True
+        for path in self._paths():
+            if not os.path.exists(path):
+                continue
+            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            s.settimeout(5)
+            try:
+                s.connect(path)
+                self.sock = s
+                self._send(OP_HANDSHAKE, {"v": 1, "client_id": self.app_id})
+                op, msg = self._recv()
+                if op == OP_FRAME and msg.get("evt") == "READY":
+                    log(f"connected to {path}")
+                    return True
+                log(f"handshake refused: {msg}")
+            except (OSError, ValueError) as e:
+                log(f"{path}: {e}")
+            self.close()
+        return False
+
+    def set(self, activity):
+        self._send(OP_FRAME, {
+            "cmd": "SET_ACTIVITY",
+            "args": {"pid": os.getpid(), "activity": activity},
+            "nonce": str(uuid.uuid4()),
+        })
+        op, msg = self._recv()
+        if msg.get("evt") == "ERROR":
+            raise ConnectionError(f"SET_ACTIVITY failed: {msg.get('data')}")
+
+    def close(self):
+        if self.sock:
+            try:
+                self.sock.close()
+            except OSError:
+                pass
+        self.sock = None
+
+
+# ---- main loop ---------------------------------------------------------
+
+def main():
+    if not APP_ID:
+        log("HERDR_DISCORD_APP_ID is not set")
+        return 2
+    discord = Discord(APP_ID)
+    started = None  # when herdr-core was first seen up, for the timer
+    shown = object()  # last activity sent; sentinel forces the first send
+    sent_at = 0.0
+    while True:
+        counts = read_herdr()
+        if counts is None:
+            started = None
+        elif started is None:
+            started = int(time.time())
+        activity = to_activity(counts, started)
+        # Resend every 5 min too: notices a restarted Discord, keeps it fresh.
+        if activity != shown or time.time() - sent_at > 300:
+            if discord.ensure():
+                try:
+                    discord.set(activity)
+                    shown, sent_at = activity, time.time()
+                except (OSError, ValueError) as e:
+                    log(f"lost Discord: {e}")
+                    discord.close()
+            else:
+                shown = object()  # resend once Discord is back
+        time.sleep(EVERY)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        pass

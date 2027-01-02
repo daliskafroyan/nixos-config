@@ -76,6 +76,20 @@ sub prompt {
     return $value;
 }
 
+# Generate the OTP from the sops-managed TOTP secret when present, else ask.
+sub otp_or_prompt {
+    my ($label, $secret) = @_;
+    my $file = '/run/secrets/ritase/totp';
+    if (-r $file && open my $fh, '-|', 'oathtool', '--base32', '--totp', '--', do { open my $s, '<', $file or die; local $/; my $v = <$s>; $v =~ s/\s+//g; $v }) {
+        my $code = <$fh>;
+        close $fh;
+        if (defined $code && $code =~ /^(\d{6,8})\s*$/) {
+            print "ritase-vpn: OTP generated from sops secret\n";
+            return $1;
+        }
+    }
+    return prompt($label, $secret, undef);
+}
 sub mgmt_quote {
     my ($value) = @_;
     $value =~ s/\\/\\\\/g;
@@ -260,7 +274,7 @@ sub command_up {
                     die "VPN authentication failed after the OTP challenge.\n";
                 }
 
-                my $otp = prompt($pending_text || 'OTP', $pending_echo ? 0 : 1, undef);
+                my $otp = otp_or_prompt($pending_text || 'OTP', $pending_echo ? 0 : 1);
                 $send_user = $pending_user if defined $pending_user && length $pending_user;
                 $send_pass = 'CRV1::' . $pending_state . '::' . $otp;
                 $dynamic_response_submitted = 1;
@@ -275,7 +289,7 @@ sub command_up {
                     die "VPN authentication failed before the OTP challenge.\n";
                 }
 
-                my $otp = prompt($static_text || 'OTP', $static_echo ? 0 : 1, undef);
+                my $otp = otp_or_prompt($static_text || 'OTP', $static_echo ? 0 : 1);
                 $send_pass = 'SCRV1:' . encode_base64($password, '') . ':' . encode_base64($otp, '');
                 $static_response_submitted = 1;
             }

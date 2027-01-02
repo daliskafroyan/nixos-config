@@ -154,6 +154,11 @@ action = "overview-open"
 "Mod+Shift+T" = { action = "spawn /run/current-system/sw/bin/noctalia msg theme-mode-toggle", repeat = false }
 "Mod+Alt+L" = { action = "spawn /run/current-system/sw/bin/noctalia msg session lock", repeat = false }
 
+# Network: nmtui (keyboard-only picker for Wi-Fi/VPN), Wi-Fi on/off, VPN
+"Mod+N" = { action = "spawn ghostty --class=dev.nmtui -e nmtui", repeat = false }
+"Mod+Shift+N" = { action = "spawn /run/current-system/sw/bin/noctalia msg wifi-toggle", repeat = false }
+"Mod+Alt+N" = { action = "spawn ghostty --class=dev.vpn -e bash -ic vpn-up", repeat = false }
+
 # Media, volume and brightness through Noctalia so its OSD stays in sync
 "XF86AudioRaiseVolume" = { action = "spawn /run/current-system/sw/bin/noctalia msg volume-up", allow_when_locked = true }
 "XF86AudioLowerVolume" = { action = "spawn /run/current-system/sw/bin/noctalia msg volume-down", allow_when_locked = true }
@@ -297,3 +302,4 @@ action = "overview-open"
 "Mod+Shift+E" = "session-quit"
 "Ctrl+Alt+Delete" = "session-quit"
 "Mod+Shift+P" = "dpms-off"
+"Mod+Shift+O" = { action = "dpms-on", allow_when_locked = true, repeat = false }
